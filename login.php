@@ -14,7 +14,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = strtolower(input('email'));
     $password = (string) ($_POST['password'] ?? '');
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
+    if (!rate_limit_allowed('login:' . client_ip(), 10, 900)) {
+        $errors['form'] = 'Too many login attempts from your network. Please wait 15 minutes.';
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
         $errors['form'] = 'Enter your email and password.';
     } else {
         try {
@@ -28,8 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $errors['form'] = 'Too many failed attempts. Please wait 15 minutes and try again.';
             } elseif (!$user || !password_verify($password, $user['password_hash'])) {
                 if ($user) {
-                    // Lock after 5 failures. MySQL evaluates SET clauses left to right, so
-                    // locked_until is set before failed_logins is changed.
+                    // MySQL evaluates SET clauses left to right, so locked_until is set first
                     db()->prepare(
                         'UPDATE users SET
                            locked_until  = IF(failed_logins + 1 >= 5, DATE_ADD(NOW(), INTERVAL 15 MINUTE), locked_until),
@@ -43,8 +44,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 db()->prepare('UPDATE users SET failed_logins = 0, locked_until = NULL WHERE id = ?')
                     ->execute([$user['id']]);
-                session_regenerate_id(true); // prevents session fixation
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = (int) $user['id'];
+                $_SESSION['ua'] = hash('sha256', (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''));
+                $_SESSION['last_seen'] = time();
                 flash('success', 'Welcome back!');
                 redirect('dashboard.php');
             }
@@ -57,9 +60,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="narrow">
-  <div class="card">
-    <h1>Log in</h1>
+<section class="narrow reveal">
+  <div class="card glass-strong">
+    <h1>Welcome back</h1>
+    <p class="muted">Log in to post items, manage your donor profile, and help with blood requests.</p>
+
     <?php if (!empty($errors['form'])): ?>
       <div class="alert alert-error" role="alert"><?= e($errors['form']) ?></div>
     <?php endif; ?>
