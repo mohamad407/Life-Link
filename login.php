@@ -60,31 +60,49 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/includes/header.php';
 ?>
-<section class="narrow reveal">
-  <div class="card glass-strong">
-    <h1>Welcome back</h1>
-    <p class="muted">Log in to post items, manage your donor profile, and help with blood requests.</p>
+<section class="auth">
+  <aside class="auth-side">
+    <p class="auth-kicker">Welcome back</p>
+    <h2>Your campus community is waiting.</h2>
+    <p>Log in to respond to requests, manage your posts, and keep your donor profile up to date.</p>
+    <ul class="auth-points">
+      <li>Accept blood requests that match your group</li>
+      <li>Track the lost and found items you posted</li>
+      <li>Turn your donor availability on or off</li>
+    </ul>
+    <p class="auth-side-note">Your password is never shared, and five failed attempts lock the account for 15 minutes.</p>
+  </aside>
 
-    <?php if (!empty($errors['form'])): ?>
-      <div class="alert alert-error" role="alert"><?= e($errors['form']) ?></div>
-    <?php endif; ?>
+  <div class="auth-panel">
+    <div class="auth-card">
+      <h1>Log in</h1>
+      <p class="lead">Use the email you registered with.</p>
 
-    <form method="post" action="login.php" novalidate data-validate>
-      <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+      <?php if (!empty($errors['form'])): ?>
+        <div class="alert alert-error" role="alert"><?= e($errors['form']) ?></div>
+      <?php endif; ?>
 
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" maxlength="190" autocomplete="email"
-             value="<?= e($email) ?>" data-rules="required|email" aria-describedby="err-email">
-      <?= field_error([], 'email') ?>
+      <form method="post" action="login.php" novalidate data-validate>
+        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
-      <label for="password">Password</label>
-      <input id="password" name="password" type="password" maxlength="72" autocomplete="current-password"
-             data-rules="required" aria-describedby="err-password">
-      <?= field_error([], 'password') ?>
+        <label for="email">Email</label>
+        <input id="email" name="email" type="email" maxlength="190" autocomplete="email"
+               value="<?= e($email) ?>" data-rules="required|email" aria-describedby="err-email">
+        <?= field_error([], 'email') ?>
 
-      <button class="btn btn-primary btn-block" type="submit">Log in</button>
-    </form>
-    <p class="muted center">New here? <a href="register.php">Create an account</a></p>
+        <label for="password">Password</label>
+        <div class="input-wrap">
+          <input id="password" name="password" type="password" maxlength="72" autocomplete="current-password"
+                 data-rules="required" aria-describedby="err-password">
+          <button type="button" class="toggle-pw" data-toggle-pw="password" aria-label="Show password" aria-pressed="false">Show</button>
+        </div>
+        <?= field_error([], 'password') ?>
+
+        <button class="btn btn-primary btn-block" type="submit">Log in</button>
+      </form>
+
+      <p class="auth-foot">New here? <a href="register.php">Create an account</a></p>
+    </div>
   </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php';
