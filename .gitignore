@@ -1,0 +1,7 @@
+config/.env
+logs/*.log
+uploads/*
+!uploads/.gitkeep
+!uploads/.htaccess
+vendor/
+.DS_Store

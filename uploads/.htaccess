@@ -1,0 +1,6 @@
+# Uploaded files are data, never code. Block PHP execution in this folder.
+Options -Indexes
+<FilesMatch "\.(php|phtml|phar|pl|py|cgi|sh)$">
+  Require all denied
+</FilesMatch>
+php_flag engine off
