@@ -12,12 +12,21 @@ function db(): PDO
             env('DB_PORT', '3306'),
             env('DB_NAME')
         );
-        $pdo = new PDO($dsn, env('DB_USER'), env('DB_PASS', ''), [
+
+        $options = [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
             PDO::ATTR_TIMEOUT            => 5,
-        ]);
+        ];
+
+        // Hosted MySQL such as TiDB Cloud requires encrypted connections
+        if (in_array(strtolower(env('DB_SSL', 'false')), ['1', 'true', 'yes'], true)) {
+            $options[PDO::MYSQL_ATTR_SSL_CA] = env('DB_SSL_CA', '/etc/ssl/certs/ca-certificates.crt');
+            $options[PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT] = true;
+        }
+
+        $pdo = new PDO($dsn, env('DB_USER'), env('DB_PASS', ''), $options);
     }
     return $pdo;
 }
