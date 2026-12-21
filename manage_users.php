@@ -2,13 +2,35 @@
 require_once __DIR__ . '/includes/init.php';
 $admin = require_role('admin');
 $pageTitle = 'Manage users';
+$reauthed = admin_reauth_active();
 
-// ---------- Actions: update role, enable or disable, delete ----------
+// ---------- Actions ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf_or_back('manage_users.php');
     $action = input('action');
-    $targetId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
 
+    // Step 1: confirm the admin password once. Valid for 10 minutes.
+    if ($action === 'reauth') {
+        if (!rate_limit_allowed('reauth:' . client_ip(), 5, 900)) {
+            flash('error', 'Too many password attempts. Please wait 15 minutes.');
+        } elseif (verify_current_password($admin, (string) ($_POST['password'] ?? ''))) {
+            $_SESSION['reauth_until'] = time() + ADMIN_REAUTH_SECONDS;
+            audit((int) $admin['id'], 'reauth_ok', null);
+            flash('success', 'Identity confirmed for 10 minutes.');
+        } else {
+            audit((int) $admin['id'], 'reauth_failed', null);
+            flash('error', 'Password is incorrect.');
+        }
+        redirect('manage_users.php');
+    }
+
+    // Step 2: every change needs a recent confirmation
+    if (!$reauthed) {
+        flash('error', 'Confirm your password first to make changes.');
+        redirect('manage_users.php');
+    }
+
+    $targetId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
     if (!$targetId) {
         flash('error', 'Invalid user.');
         redirect('manage_users.php');
@@ -26,13 +48,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('error', 'Invalid role.');
             } else {
                 $db->prepare('UPDATE users SET role = ? WHERE id = ?')->execute([$role, $targetId]);
+                audit((int) $admin['id'], 'role_' . $role, (int) $targetId);
                 flash('success', 'Role updated.');
             }
         } elseif ($action === 'toggle') {
             $db->prepare('UPDATE users SET is_active = 1 - is_active WHERE id = ?')->execute([$targetId]);
+            audit((int) $admin['id'], 'toggle_active', (int) $targetId);
             flash('success', 'Account status updated.');
         } elseif ($action === 'delete') {
             $db->prepare('DELETE FROM users WHERE id = ?')->execute([$targetId]);
+            audit((int) $admin['id'], 'delete_user', (int) $targetId);
             flash('success', 'User and their posts were deleted.');
         } else {
             flash('error', 'Unknown action.');
@@ -44,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect('manage_users.php');
 }
 
-// ---------- Search, filter and paginate ----------
+// ---------- Search, filter, paginate ----------
 $q = query_str('q');
 $roleFilter = query_str('role');
 $page = max(1, (int) ($_GET['page'] ?? 1));
@@ -62,19 +87,34 @@ if (in_array($roleFilter, ROLES, true)) {
     $params[':role'] = $roleFilter;
 }
 $sql = 'SELECT id, name, email, role, is_active, created_at FROM users WHERE ' . implode(' AND ', $where)
-    . ' ORDER BY created_at DESC, id DESC LIMIT ' . ($perPage + 1) . ' OFFSET ' . (($page - 1) * $perPage);
+    . ' ORDER BY created_at DESC, id DESC LIMIT ' . (($perPage + 1)) . ' OFFSET ' . (($page - 1) * $perPage);
 $stmt = db()->prepare($sql);
 $stmt->execute($params);
 $rows = $stmt->fetchAll();
 $hasMore = count($rows) > $perPage;
 $rows = array_slice($rows, 0, $perPage);
-
 $keep = http_build_query(array_filter(['q' => $q, 'role' => $roleFilter]));
 
 require __DIR__ . '/includes/header.php';
 ?>
 <h1>Manage users</h1>
-<p class="muted">Change roles, disable accounts, or remove users. Deleting a user also removes their posts.</p>
+<p class="muted">Change roles, disable accounts, or remove users. Changes need a recent password confirmation and are logged.</p>
+
+<?php if (!$reauthed): ?>
+  <section class="card glass-strong">
+    <h2>Confirm your identity</h2>
+    <p class="muted">Enter your admin password to unlock changes for 10 minutes.</p>
+    <form method="post" action="manage_users.php" class="filters" novalidate>
+      <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+      <input type="hidden" name="action" value="reauth">
+      <label class="visually-hidden" for="pw">Admin password</label>
+      <input id="pw" name="password" type="password" autocomplete="current-password" maxlength="72" required>
+      <button class="btn btn-primary" type="submit">Confirm</button>
+    </form>
+  </section>
+<?php else: ?>
+  <p class="pill pill-ok">Changes unlocked until <?= e(date('H:i', (int) $_SESSION['reauth_until'])) ?></p>
+<?php endif; ?>
 
 <form class="card filters" method="get" action="manage_users.php" role="search">
   <label class="visually-hidden" for="q">Search name or email</label>
