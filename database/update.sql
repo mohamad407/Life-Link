@@ -34,3 +34,9 @@ CREATE TABLE IF NOT EXISTS admin_audit (
   created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   KEY idx_audit_admin (admin_id, created_at)
 ) ENGINE=InnoDB;
+
+-- Approximate locations (about 1 km), optional
+ALTER TABLE donors ADD COLUMN lat DECIMAL(5,2) NULL;
+ALTER TABLE donors ADD COLUMN lng DECIMAL(6,2) NULL;
+ALTER TABLE blood_requests ADD COLUMN lat DECIMAL(5,2) NULL;
+ALTER TABLE blood_requests ADD COLUMN lng DECIMAL(6,2) NULL;
