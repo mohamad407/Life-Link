@@ -18,7 +18,7 @@ require __DIR__ . '/includes/header.php';
     <h1>Log in</h1>
     <div class="alert" id="authMsg" role="alert" hidden></div>
 
-    <button class="btn btn-google btn-block" type="button" id="googleBtn">Continue with Google</button>
+    <button class="btn btn-google btn-block" type="button" id="googleBtn"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18">Continue with Google</button>
     <p class="divider">or use your email</p>
 
     <form id="loginForm" novalidate>
