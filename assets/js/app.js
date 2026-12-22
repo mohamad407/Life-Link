@@ -268,12 +268,15 @@
     }
 
     function load(isRefresh) {
+      if (!isRefresh && !shown) { $results.addClass('is-loading'); }
       $.ajax({
         url: 'api/directory.php',
         data: $.extend({ blood_group: $('#sBloodGroup').val(), city: $('#sCity').val().trim() },
           here || (requestId ? { request: requestId } : {})),
         dataType: 'json',
         headers: isRefresh ? { 'X-Poll': '1' } : {}
+      }).always(function () {
+        $results.removeClass('is-loading');
       }).done(function (res) {
         var next = JSON.stringify(res.data);
         if (next !== shown) { // redraw only when something changed
