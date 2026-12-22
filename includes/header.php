@@ -22,6 +22,9 @@ if ($currentUser) {
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<?php if (!empty($baseHref)): ?>
+  <base href="<?= e($baseHref) ?>">
+<?php endif; ?>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
   <meta name="description" content="LifeLink Campus: blood donor finder and campus Lost &amp; Found.">
@@ -32,6 +35,7 @@ if ($currentUser) {
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+<div class="loader" id="loader" aria-hidden="true"><div class="loader-ring"><span></span></div></div>
 <header class="site-header">
   <div class="container nav">
     <a href="index.php" class="brand"><span class="brand-mark" aria-hidden="true"></span> LifeLink Campus</a>
