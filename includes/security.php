@@ -34,7 +34,10 @@ function enforce_session_policy(): void
         flash('error', 'You were logged out after 30 minutes of inactivity.');
         return;
     }
-    $_SESSION['last_seen'] = time();
+    // Background refreshes do not count as activity, so the idle timeout still works
+    if (empty($_SERVER['HTTP_X_POLL'])) {
+        $_SESSION['last_seen'] = time();
+    }
 }
 
 // Fixed-window rate limiter stored in MySQL, so it works across all Render instances.
