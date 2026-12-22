@@ -34,60 +34,114 @@ if (is_admin($user)) {
     $stats = $stmt->fetch();
 }
 
+$isAdmin = is_admin($user);
+
+// Shown on both dashboards. Contact details are deliberately not selected.
+$openRequests = $db->query(
+    "SELECT blood_group, city, hospital, urgency, created_at FROM blood_requests
+      WHERE status = 'open' ORDER BY FIELD(urgency, 'critical', 'high', 'normal'), created_at DESC LIMIT 5"
+)->fetchAll();
+if (!$isAdmin) {
+    $recent = $db->query(
+        "SELECT i.title, i.kind, i.status, i.created_at, u.name AS posted_by
+           FROM items i JOIN users u ON u.id = i.user_id
+          WHERE i.status = 'open' ORDER BY i.created_at DESC LIMIT 5"
+    )->fetchAll();
+}
+
+// Each metric: label, value, short note, link
+if ($isAdmin) {
+    $metrics = [
+        ['Total users', (int) $stats['users_total'], (int) $stats['students'] . ((int) $stats['students'] === 1 ? ' student' : ' students'), 'manage_users.php'],
+        ['Available donors', (int) $stats['available_donors'], 'Visible to requesters', 'donors.php'],
+        ['Open blood requests', (int) $stats['open_requests'], 'Waiting for a donor', 'requests.php'],
+        ['Open items', (int) $stats['open_items'], (int) $stats['resolved_items'] . ' resolved', 'items.php'],
+    ];
+    $actions = [
+        ['Manage users', 'Roles, disabled accounts, removals', 'manage_users.php'],
+        ['Moderate Lost & Found', 'Edit or remove any post', 'items.php'],
+        ['Review blood requests', 'Close requests that are finished', 'requests.php'],
+    ];
+} else {
+    $available = $stats['donor_available'];
+    $metrics = [
+        ['Open blood requests', (int) $stats['open_requests'], 'Across the campus', 'requests.php'],
+        ['My blood requests', (int) $stats['my_requests'], 'Posted by you', 'requests.php'],
+        ['My Lost & Found posts', (int) $stats['my_items'], (int) $stats['open_items'] . ' open on the board', 'items.php'],
+        ['Donor status', $available === null ? 'Not set' : ((int) $available ? 'Available' : 'Hidden'),
+            $available === null ? 'Register to help others' : 'Change it any time', 'donors.php'],
+    ];
+    $actions = [
+        ['Find a donor', 'Search by blood group and city', 'donors.php'],
+        ['Post a blood request', 'Tell donors what you need', 'requests.php'],
+        ['Report a lost or found item', 'Add it to the board', 'items.php'],
+    ];
+}
+
 require __DIR__ . '/includes/header.php';
 ?>
-<?php if (is_admin($user)): ?>
-  <h1>Admin dashboard</h1>
-  <p class="muted">System overview and moderation. Signed in as <?= e($user['name']) ?>.</p>
+<header class="dash-head">
+  <div>
+    <h1><?= $isAdmin ? 'Admin dashboard' : 'Your dashboard' ?></h1>
+    <p>Signed in as <?= e($user['name']) ?> <span class="role-chip"><?= $isAdmin ? 'Administrator' : 'Student' ?></span></p>
+  </div>
+  <a href="requests.php" class="btn btn-light">Post a blood request</a>
+</header>
 
-  <section class="stats">
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['users_total'] ?></span><span>Total users</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['students'] ?></span><span>Students</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['open_items'] ?></span><span>Open items</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['resolved_items'] ?></span><span>Resolved items</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['open_requests'] ?></span><span>Open blood requests</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['available_donors'] ?></span><span>Available donors</span></div>
+<section class="metrics" aria-label="Summary">
+  <?php foreach ($metrics as [$label, $value, $note, $link]): ?>
+    <a class="metric" href="<?= e($link) ?>">
+      <span class="metric-label"><?= e($label) ?></span>
+      <?php if (is_int($value)): ?>
+        <strong data-count="<?= $value ?>"><?= $value ?></strong>
+      <?php else: ?>
+        <strong class="metric-text"><?= e($value) ?></strong>
+      <?php endif; ?>
+      <small><?= e($note) ?></small>
+    </a>
+  <?php endforeach; ?>
+</section>
+
+<div class="dash-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Open blood requests</h2><a href="requests.php">View all</a></div>
+    <?php if (!$openRequests): ?>
+      <p class="panel-empty">No open requests right now. New ones appear here, most urgent first.</p>
+    <?php endif; ?>
+    <ul class="rows">
+      <?php foreach ($openRequests as $r): ?>
+        <li>
+          <span class="tag-group"><?= e($r['blood_group']) ?></span>
+          <span class="row-main"><strong><?= e($r['hospital']) ?></strong><small><?= e($r['city']) ?>, <?= e(date('d M', strtotime($r['created_at']))) ?></small></span>
+          <span class="badge <?= $r['urgency'] === 'critical' ? '' : ($r['urgency'] === 'high' ? 'badge-warn' : 'badge-ok') ?>"><?= e($r['urgency']) ?></span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
   </section>
 
-  <div class="row">
-    <a class="btn btn-primary" href="manage_users.php">Manage users</a>
-    <a class="btn btn-outline" href="items.php">Moderate Lost &amp; Found</a>
-    <a class="btn btn-outline" href="requests.php">Review blood requests</a>
-  </div>
-
-  <h2 class="section-title">Latest Lost &amp; Found posts</h2>
-  <?php if (!$recent): ?>
-    <p class="muted">No posts yet.</p>
-  <?php endif; ?>
-  <ul class="list">
-    <?php foreach ($recent as $row): ?>
-      <li class="card result">
-        <span class="badge <?= $row['kind'] === 'lost' ? 'badge-warn' : 'badge-ok' ?>"><?= e($row['kind']) ?></span>
-        <span><?= e($row['title']) ?> <span class="muted">by <?= e($row['posted_by']) ?></span></span>
-        <span class="pill <?= $row['status'] === 'open' ? 'pill-open' : 'pill-ok' ?>"><?= e($row['status']) ?></span>
-      </li>
-    <?php endforeach; ?>
-  </ul>
-
-<?php else: ?>
-  <h1>Welcome, <?= e($user['name']) ?></h1>
-  <p class="muted">Your student dashboard: post items, manage your donor profile, and help with blood requests.</p>
-
-  <section class="stats">
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['my_items'] ?></span><span>My Lost &amp; Found posts</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['open_items'] ?></span><span>Open items on board</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['my_requests'] ?></span><span>My blood requests</span></div>
-    <div class="card stat"><span class="stat-value"><?= (int) $stats['open_requests'] ?></span><span>Open blood requests</span></div>
-    <div class="card stat">
-      <span class="stat-value"><?= $stats['donor_available'] === null ? '—' : ((int) $stats['donor_available'] ? 'On' : 'Off') ?></span>
-      <span>Donor availability</span>
-    </div>
+  <section class="panel">
+    <div class="panel-head"><h2>Quick actions</h2></div>
+    <ul class="action-list">
+      <?php foreach ($actions as [$title, $note, $link]): ?>
+        <li><a href="<?= e($link) ?>"><strong><?= e($title) ?></strong><small><?= e($note) ?></small></a></li>
+      <?php endforeach; ?>
+    </ul>
   </section>
 
-  <div class="row">
-    <a class="btn btn-primary" href="items.php">Lost &amp; Found</a>
-    <a class="btn btn-outline" href="donors.php">Donor profile</a>
-    <a class="btn btn-outline" href="requests.php">Blood requests</a>
-  </div>
-<?php endif; ?>
+  <section class="panel panel-wide">
+    <div class="panel-head"><h2>Latest Lost &amp; Found posts</h2><a href="items.php">View all</a></div>
+    <?php if (!$recent): ?>
+      <p class="panel-empty">No posts yet. Lost or found items will be listed here.</p>
+    <?php endif; ?>
+    <ul class="rows">
+      <?php foreach ($recent as $row): ?>
+        <li>
+          <span class="badge <?= $row['kind'] === 'lost' ? 'badge-warn' : 'badge-ok' ?>"><?= e($row['kind']) ?></span>
+          <span class="row-main"><strong><?= e($row['title']) ?></strong><small>Posted by <?= e($row['posted_by']) ?>, <?= e(date('d M', strtotime($row['created_at']))) ?></small></span>
+          <span class="pill <?= $row['status'] === 'open' ? 'pill-open' : 'pill-ok' ?>"><?= e($row['status']) ?></span>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+</div>
 <?php require __DIR__ . '/includes/footer.php';
