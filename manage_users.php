@@ -2,27 +2,13 @@
 require_once __DIR__ . '/includes/init.php';
 $admin = require_role('admin');
 $pageTitle = 'Manage users';
+$useFirebase = true;
 $reauthed = admin_reauth_active();
 
 // ---------- Actions ----------
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf_or_back('manage_users.php');
     $action = input('action');
-
-    // Step 1: confirm the admin password once. Valid for 10 minutes.
-    if ($action === 'reauth') {
-        if (!rate_limit_allowed('reauth:' . client_ip(), 5, 900)) {
-            flash('error', 'Too many password attempts. Please wait 15 minutes.');
-        } elseif (verify_current_password($admin, (string) ($_POST['password'] ?? ''))) {
-            $_SESSION['reauth_until'] = time() + ADMIN_REAUTH_SECONDS;
-            audit((int) $admin['id'], 'reauth_ok', null);
-            flash('success', 'Identity confirmed for 10 minutes.');
-        } else {
-            audit((int) $admin['id'], 'reauth_failed', null);
-            flash('error', 'Password is incorrect.');
-        }
-        redirect('manage_users.php');
-    }
 
     // Step 2: every change needs a recent confirmation
     if (!$reauthed) {
@@ -103,14 +89,14 @@ require __DIR__ . '/includes/header.php';
 <?php if (!$reauthed): ?>
   <section class="card glass-strong">
     <h2>Confirm your identity</h2>
-    <p class="muted">Enter your admin password to unlock changes for 10 minutes.</p>
-    <form method="post" action="manage_users.php" class="filters" novalidate>
-      <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-      <input type="hidden" name="action" value="reauth">
-      <label class="visually-hidden" for="pw">Admin password</label>
-      <input id="pw" name="password" type="password" autocomplete="current-password" maxlength="72" required>
-      <button class="btn btn-primary" type="submit">Confirm</button>
+    <p class="muted">Sign in again to unlock changes for 10 minutes.</p>
+    <form id="reauthForm" class="filters" data-email="<?= e($admin['email']) ?>" novalidate>
+      <label class="visually-hidden" for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
+      <button class="btn btn-primary" type="submit">Confirm password</button>
+      <button class="btn btn-outline" type="button" id="googleBtn">Confirm with Google</button>
     </form>
+    <div class="alert" id="authMsg" hidden></div>
   </section>
 <?php else: ?>
   <p class="pill pill-ok">Changes unlocked until <?= e(date('H:i', (int) $_SESSION['reauth_until'])) ?></p>
