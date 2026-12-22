@@ -211,17 +211,58 @@
     load();
   }
 
+  // Asks the browser for the position, rounded to about 1 km before it leaves the device
+  function locate($btn, done, fail) {
+    if (!navigator.geolocation) { fail('This browser cannot share location. Type the city instead.'); return; }
+    setBusy($btn, true, 'Finding you…');
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      setBusy($btn, false);
+      done(pos.coords.latitude.toFixed(2), pos.coords.longitude.toFixed(2));
+    }, function (err) {
+      setBusy($btn, false);
+      fail(err.code === 1 ? 'Location is blocked. Allow it in your browser, or type the city instead.'
+        : 'Your location could not be found. Type the city instead.');
+    }, { timeout: 10000, maximumAge: 600000 });
+  }
+
+  $(function () {
+    $('#reqLocate').on('click', function () {
+      locate($(this), function (lat, lng) {
+        $('#reqLat').val(lat);
+        $('#reqLng').val(lng);
+        $('#reqLocStatus').text('Location added. Donors will be sorted by distance from here.');
+      }, function (text) { $('#reqLocStatus').text(text); });
+    });
+
+    $('#saveArea').on('click', function () {
+      locate($(this), function (lat, lng) {
+        api('POST', 'api/location.php', { lat: lat, lng: lng })
+          .done(function () { window.location.reload(); })
+          .fail(function (err) { notify($('#areaMsg'), 'error', err.message); });
+      }, function (text) { notify($('#areaMsg'), 'error', text); });
+    });
+
+    $('#removeArea').on('click', function () {
+      api('POST', 'api/location.php', { action: 'remove' })
+        .done(function () { window.location.reload(); })
+        .fail(function (err) { notify($('#areaMsg'), 'error', err.message); });
+    });
+  });
+
   // ---------- 2b. Donor directory and availability ----------
   function initDonors() {
     var $msg = $('#searchMsg');
     var $results = $('#donorResults');
     var timer = null;
     var shown = '';
+    var here = null; // set by "Show donors near me"
+    var requestId = new URLSearchParams(window.location.search).get('request');
 
     function donorCard(d) {
       return $('<li class="donor">').append(
         $('<span class="drop">').append($('<b>').text(d.blood_group)),
-        $('<div>').append($('<h3>').text(d.name), $('<p>').text(d.city), $('<small>').text('Updated ' + d.updated)),
+        $('<div>').append($('<h3>').text(d.name), $('<p>').text(d.city),
+          d.distance ? $('<strong class="distance">').text(d.distance) : null, $('<small>').text('Updated ' + d.updated)),
         $('<a class="btn btn-outline">').attr('href', 'messages.php?with=' + d.id).text('Message')
       );
     }
@@ -229,7 +270,8 @@
     function load(isRefresh) {
       $.ajax({
         url: 'api/directory.php',
-        data: { blood_group: $('#sBloodGroup').val(), city: $('#sCity').val().trim() },
+        data: $.extend({ blood_group: $('#sBloodGroup').val(), city: $('#sCity').val().trim() },
+          here || (requestId ? { request: requestId } : {})),
         dataType: 'json',
         headers: isRefresh ? { 'X-Poll': '1' } : {}
       }).done(function (res) {
@@ -238,7 +280,14 @@
           shown = next;
           $results.empty().append($.map(res.data, function (d) { return donorCard(d)[0]; }));
         }
-        notify($msg, 'info', res.data.length ? '' : 'No available donors match. Try another city, or post a blood request.');
+        var note = '';
+        if (!res.data.length) {
+          note = res.near ? 'No matching donors within 100 km. Type a city to search elsewhere.'
+            : 'No available donors match. Try another city, or post a blood request.';
+        } else if (res.near) {
+          note = 'Nearest donors first. Donors without a saved location are listed last.';
+        }
+        notify($msg, 'info', note);
       }).fail(function (xhr) {
         notify($msg, 'error', (xhr.responseJSON && xhr.responseJSON.error) || 'Could not load donors.');
       });
@@ -246,7 +295,20 @@
 
     $('#directoryFilter').on('submit', function (e) { e.preventDefault(); load(); })
       .on('change', 'select', function () { load(); });
-    $('#sCity').on('input', function () { clearTimeout(timer); timer = setTimeout(load, 400); });
+    $('#sCity').on('input', function () {
+      here = null; // typing a city means "search there instead"
+      requestId = null;
+      clearTimeout(timer);
+      timer = setTimeout(load, 400);
+    });
+    $('#nearMe').on('click', function () {
+      locate($(this), function (lat, lng) {
+        here = { lat: lat, lng: lng };
+        requestId = null;
+        $('#sCity').val('');
+        load();
+      }, function (text) { notify($msg, 'error', text); });
+    });
     load();
     setInterval(function () { if (!document.hidden) { load(true); } }, 20000);
 
@@ -295,7 +357,7 @@
       var $actions = $('<div class="row actions-row">');
       if (r.is_mine && r.status === 'open') {
         $actions.append($('<a class="btn btn-primary">').text('See matching donors')
-          .attr('href', 'donors.php?blood_group=' + encodeURIComponent(r.blood_group) + '&city=' + encodeURIComponent(r.city)));
+          .attr('href', 'donors.php?request=' + r.id + '&blood_group=' + encodeURIComponent(r.blood_group) + '&city=' + encodeURIComponent(r.city)));
       }
       if (r.can_accept) {
         $actions.append($('<button class="btn btn-primary" type="button">').text('I can donate')
