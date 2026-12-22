@@ -2,6 +2,8 @@
 require_once __DIR__ . '/includes/init.php';
 $user = require_login();
 $pageTitle = 'Blood requests';
+require_once __DIR__ . '/includes/location.php';
+ensure_schema();
 $errors = [];
 $old = ['blood_group' => 'O+', 'city' => '', 'hospital' => '', 'contact' => '', 'urgency' => 'high'];
 
@@ -23,12 +25,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
+            $coords = clean_coords($_POST['lat'] ?? null, $_POST['lng'] ?? null); // optional
             db()->prepare(
-                'INSERT INTO blood_requests (user_id, blood_group, city, hospital, contact, urgency)
-                 VALUES (?, ?, ?, ?, ?, ?)'
-            )->execute([$user['id'], $old['blood_group'], $old['city'], $old['hospital'], $old['contact'], $old['urgency']]);
-            flash('success', 'Request posted. Keep your phone nearby. Eligible donors can now accept it.');
-            redirect('requests.php');
+                'INSERT INTO blood_requests (user_id, blood_group, city, hospital, contact, urgency, lat, lng)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$user['id'], $old['blood_group'], $old['city'], $old['hospital'], $old['contact'], $old['urgency'], $coords[0] ?? null, $coords[1] ?? null]);
+            $newId = (int) db()->lastInsertId();
+            flash('success', 'Request posted. Keep your phone nearby. You can message these donors now.');
+            redirect('donors.php?' . http_build_query(['request' => $newId, 'blood_group' => $old['blood_group'], 'city' => $old['city']]));
         } catch (PDOException $ex) {
             log_error($ex);
             $errors['form'] = 'Could not post the request. Please try again.';
@@ -70,6 +74,11 @@ require __DIR__ . '/includes/header.php';
       <label for="contact">Contact number or details</label>
       <input id="contact" name="contact" maxlength="120" value="<?= e($old['contact']) ?>" data-rules="required|min:10|max:120" aria-describedby="err-contact">
       <?= field_error($errors, 'contact') ?>
+
+      <input type="hidden" name="lat" id="reqLat">
+      <input type="hidden" name="lng" id="reqLng">
+      <button class="btn btn-outline btn-block" type="button" id="reqLocate">Use my location</button>
+      <p class="hint" id="reqLocStatus" role="status">Optional. Use it only if you are at or near the hospital.</p>
 
       <label for="urgency">Urgency</label>
       <select id="urgency" name="urgency">
