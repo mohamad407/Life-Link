@@ -211,40 +211,44 @@
     load();
   }
 
-  // ---------- 2b. Donor search and availability (SELECT + UPDATE via AJAX) ----------
+  // ---------- 2b. Donor directory and availability ----------
   function initDonors() {
     var $msg = $('#searchMsg');
     var $results = $('#donorResults');
+    var timer = null;
+    var shown = '';
 
-    $('#donorSearch').on('submit', function (event) {
-      event.preventDefault();
-      var city = $('#sCity').val().trim();
-      var msg = rules.required(city) === true ? (city.length < 2 ? 'Enter a city with at least 2 characters.' : '') : 'Enter a city.';
-      showFieldMessage($('#sCity'), msg);
-      if (msg) { return; }
+    function donorCard(d) {
+      return $('<li class="donor">').append(
+        $('<span class="drop">').append($('<b>').text(d.blood_group)),
+        $('<div>').append($('<h3>').text(d.name), $('<p>').text(d.city), $('<small>').text('Updated ' + d.updated)),
+        $('<a class="btn btn-outline">').attr('href', 'messages.php?with=' + d.id).text('Message')
+      );
+    }
 
-      var $btn = $(this).find('button[type="submit"]');
-      setBusy($btn, true, 'Searching…');
-      api('GET', 'api/donors.php', { blood_group: $('#sBloodGroup').val(), city: city })
-        .done(function (res) {
-          $results.empty();
-          if (!res.data.length) {
-            notify($msg, 'info', 'No available donors found in this city. Post a request so donors can respond.');
-            return;
-          }
-          notify($msg, 'info', '');
-          $.each(res.data, function (_, d) {
-            $results.append($('<li class="card result">').append(
-              $('<span class="badge">').text(d.blood_group),
-              $('<span>').text(d.city),
-              $('<span class="muted">').text('Updated ' + d.updated),
-              $('<span class="pill pill-ok">').text('Available')
-            ));
-          });
-        })
-        .fail(function (err) { $results.empty(); notify($msg, 'error', err.message); })
-        .always(function () { setBusy($btn, false); });
-    });
+    function load(isRefresh) {
+      $.ajax({
+        url: 'api/directory.php',
+        data: { blood_group: $('#sBloodGroup').val(), city: $('#sCity').val().trim() },
+        dataType: 'json',
+        headers: isRefresh ? { 'X-Poll': '1' } : {}
+      }).done(function (res) {
+        var next = JSON.stringify(res.data);
+        if (next !== shown) { // redraw only when something changed
+          shown = next;
+          $results.empty().append($.map(res.data, function (d) { return donorCard(d)[0]; }));
+        }
+        notify($msg, 'info', res.data.length ? '' : 'No available donors match. Try another city, or post a blood request.');
+      }).fail(function (xhr) {
+        notify($msg, 'error', (xhr.responseJSON && xhr.responseJSON.error) || 'Could not load donors.');
+      });
+    }
+
+    $('#directoryFilter').on('submit', function (e) { e.preventDefault(); load(); })
+      .on('change', 'select', function () { load(); });
+    $('#sCity').on('input', function () { clearTimeout(timer); timer = setTimeout(load, 400); });
+    load();
+    setInterval(function () { if (!document.hidden) { load(true); } }, 20000);
 
     $('#availBtn').on('click', function () {
       var $btn = $(this);
@@ -289,6 +293,10 @@
       if (r.donor_phone) { $li.append($('<p>').text('Donor phone: ' + r.donor_phone)); }
 
       var $actions = $('<div class="row actions-row">');
+      if (r.is_mine && r.status === 'open') {
+        $actions.append($('<a class="btn btn-primary">').text('See matching donors')
+          .attr('href', 'donors.php?blood_group=' + encodeURIComponent(r.blood_group) + '&city=' + encodeURIComponent(r.city)));
+      }
       if (r.can_accept) {
         $actions.append($('<button class="btn btn-primary" type="button">').text('I can donate')
           .on('click', function () { reqAction(r.id, 'accept'); }));
@@ -328,7 +336,7 @@
   // Initialise only the widgets present on the current page
   $(function () {
     if ($('#itemList').length) { initItemsBoard(); }
-    if ($('#donorSearch').length) { initDonors(); }
+    if ($('#directoryFilter').length) { initDonors(); }
     if ($('#reqList').length) { initRequests(); }
   });
 })(jQuery);
