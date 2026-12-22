@@ -28,7 +28,7 @@ enforce_session_policy();
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(self)');
 // Firebase sign-in and Google Fonts are the only outside sources allowed
 $authDomain = firebase_config()['authDomain'];
 $frameSrc = preg_match('/^[a-z0-9.-]+$/i', $authDomain) ? 'https://' . $authDomain : "'none'";
