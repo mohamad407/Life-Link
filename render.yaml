@@ -18,6 +18,16 @@ services:
         sync: false
       - key: DB_PASS
         sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: FIREBASE_API_KEY
+        sync: false
+      - key: FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_APP_ID
+        sync: false
     disk:
       name: uploads
       mountPath: /var/www/html/uploads
