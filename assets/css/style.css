@@ -301,3 +301,20 @@ button.span-2 { margin-top: 1.2rem; }
 
 .donor .distance { display: block; color: var(--teal); font-size: .9rem; }
 #nearMe { margin-bottom: .4rem; }
+
+/* ---------- Loader ---------- */
+.loader { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--bg); animation: loader-out .3s ease .35s forwards; }
+.loader.active { animation: rise .2s ease; background: rgba(245, 244, 247, .85); }
+.loader-ring, .donor-grid.is-loading::after { width: 64px; height: 64px; border: 4px solid var(--rose); border-top-color: var(--crimson); border-radius: 50%; animation: spin .8s linear infinite; }
+.loader-ring { position: relative; }
+.loader-ring span { position: absolute; inset: 0; margin: auto; width: 18px; height: 18px; background: var(--crimson); border-radius: 0 50% 50% 50%; rotate: 45deg; }
+.donor-grid.is-loading::after { content: ""; grid-column: 1 / -1; justify-self: center; margin: 2rem 0; width: 40px; height: 40px; }
+@keyframes spin { to { rotate: 360deg; } }
+@keyframes loader-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .loader:not(.active) { display: none; } }
+
+/* ---------- 404 and error pages ---------- */
+.status-page { max-width: 560px; margin: 3rem auto; text-align: center; }
+.status-code { margin: 0; color: var(--crimson); font: 750 clamp(5rem, 20vw, 9rem)/1 var(--display); }
+.status-page .ecg { margin: .5rem 0 1rem; }
+.status-page .actions { justify-content: center; }
