@@ -6,16 +6,18 @@ require __DIR__ . '/_bootstrap.php';
 set_exception_handler(static function (Throwable $ex): void {
     log_error($ex);
     file_put_contents('php://stderr', 'firebase_session: ' . get_class($ex) . ': ' . $ex->getMessage() . PHP_EOL);
-    $missing = $ex instanceof PDOException && in_array((string) $ex->getCode(), ['42S02', '42S22'], true);
+    $dbCode = $ex instanceof PDOException ? (int) ($ex->errorInfo[1] ?? $ex->getCode()) : 0;
     json_out(['error' => match (true) {
-        $missing => 'The database is not updated yet. Run database/update.sql on it.',
-        $ex instanceof PDOException => 'The server could not use the database. Check the Render logs.',
+        $ex instanceof PDOException => "Database problem (MySQL error $dbCode). Check the Render logs.",
         str_contains($ex->getMessage(), 'certificates') => 'The server could not reach Google. Please try again.',
         default => 'Sign-in failed on the server. Check the Render logs.',
     }], 500);
 });
 api_require_method('POST');
 api_require_csrf();
+
+require_once __DIR__ . '/../includes/migrate.php';
+ensure_schema();
 
 if (!rate_limit_allowed('fbauth:' . client_ip(), 30, 900)) {
     json_out(['error' => 'Too many attempts. Please wait 15 minutes.'], 429);
