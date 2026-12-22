@@ -2,6 +2,8 @@
 require_once __DIR__ . '/includes/init.php';
 $user = require_login();
 $pageTitle = 'Donors';
+require_once __DIR__ . '/includes/location.php';
+ensure_schema();
 $errors = [];
 
 $stmt = db()->prepare('SELECT * FROM donors WHERE user_id = ? LIMIT 1');
@@ -84,11 +86,25 @@ require __DIR__ . '/includes/header.php';
       <label class="visually-hidden" for="sCity">City</label>
       <input id="sCity" name="city" maxlength="60" placeholder="City" value="<?= e(query_str('city')) ?>">
     </form>
+    <button class="btn btn-outline" type="button" id="nearMe">Show donors near me</button>
     <div class="alert" id="searchMsg" hidden></div>
     <ul class="donor-grid" id="donorResults" aria-live="polite"></ul>
   </section>
 
   <aside>
+    <?php if ($donor): $hasArea = $donor['lat'] !== null; ?>
+      <section class="card">
+        <h2>Your area</h2>
+        <p class="muted"><?= $hasArea
+            ? 'Saved. People see only the approximate distance to you.'
+            : 'Save it so people nearby can find you first. Do this from home or hostel.' ?></p>
+        <div class="row">
+          <button class="btn btn-primary" type="button" id="saveArea"><?= $hasArea ? 'Update my area' : 'Save my area' ?></button>
+          <?php if ($hasArea): ?><button class="btn btn-ghost danger" type="button" id="removeArea">Remove</button><?php endif; ?>
+        </div>
+        <div class="alert" id="areaMsg" role="status" hidden></div>
+      </section>
+    <?php endif; ?>
   <section class="card">
     <h2><?= $donor ? 'Update your profile' : 'Register as a donor' ?></h2>
     <form method="post" action="donors.php" novalidate data-validate>
