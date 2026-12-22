@@ -35,7 +35,7 @@ $frameSrc = preg_match('/^[a-z0-9.-]+$/i', $authDomain) ? 'https://' . $authDoma
 header("Content-Security-Policy: default-src 'self'; "
     . "script-src 'self' https://www.gstatic.com https://apis.google.com; "
     . "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
-    . "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; "
+    . "connect-src 'self' https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; "
     . "frame-src $frameSrc; "
     . "img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 
