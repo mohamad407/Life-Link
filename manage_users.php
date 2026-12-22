@@ -94,7 +94,7 @@ require __DIR__ . '/includes/header.php';
       <label class="visually-hidden" for="pw">Password</label>
       <input id="pw" type="password" autocomplete="current-password" placeholder="Password">
       <button class="btn btn-primary" type="submit">Confirm password</button>
-      <button class="btn btn-outline" type="button" id="googleBtn">Confirm with Google</button>
+      <button class="btn btn-outline" type="button" id="googleBtn"><img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" width="18" height="18">Confirm with Google</button>
     </form>
     <div class="alert" id="authMsg" hidden></div>
   </section>
