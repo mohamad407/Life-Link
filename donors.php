@@ -64,14 +64,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 require __DIR__ . '/includes/header.php';
 ?>
-<h1>Donor registry</h1>
-<p class="muted">Register to be found by people who need your blood group. Your phone number is shared only if you opt in.</p>
+<h1>Donors</h1>
+<p class="muted">Find someone with the group you need and send them a message.</p>
 
 <?php if (!empty($errors['form'])): ?>
   <div class="alert alert-error" role="alert"><?= e($errors['form']) ?></div>
 <?php endif; ?>
 
-<div class="two-col">
+<div class="donor-layout">
+  <section>
+    <form id="directoryFilter" class="filters" role="search">
+      <label class="visually-hidden" for="sBloodGroup">Blood group</label>
+      <select id="sBloodGroup" name="blood_group">
+        <option value="">All blood groups</option>
+        <?php foreach (BLOOD_GROUPS as $bg): ?>
+          <option value="<?= e($bg) ?>" <?= query_str('blood_group') === $bg ? 'selected' : '' ?>><?= e($bg) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <label class="visually-hidden" for="sCity">City</label>
+      <input id="sCity" name="city" maxlength="60" placeholder="City" value="<?= e(query_str('city')) ?>">
+    </form>
+    <div class="alert" id="searchMsg" hidden></div>
+    <ul class="donor-grid" id="donorResults" aria-live="polite"></ul>
+  </section>
+
+  <aside>
   <section class="card">
     <h2><?= $donor ? 'Update your profile' : 'Register as a donor' ?></h2>
     <form method="post" action="donors.php" novalidate data-validate>
@@ -101,6 +118,8 @@ require __DIR__ . '/includes/header.php';
       </label>
       <?= field_error($errors, 'consent') ?>
 
+      <p class="hint">While you are available, logged-in users see your name, blood group and city.</p>
+
       <button class="btn btn-primary btn-block" type="submit"><?= $donor ? 'Update profile' : 'Register' ?></button>
     </form>
   </section>
@@ -118,27 +137,6 @@ require __DIR__ . '/includes/header.php';
     <?php endif; ?>
     <div class="alert" id="donorMsg" hidden></div>
   </section>
+  </aside>
 </div>
-
-<section class="card">
-  <h2>Search donors</h2>
-  <form id="donorSearch" class="search-bar" role="search">
-    <div>
-      <label for="sBloodGroup">Blood group</label>
-      <select id="sBloodGroup" name="blood_group">
-        <?php foreach (BLOOD_GROUPS as $bg): ?>
-          <option value="<?= e($bg) ?>"><?= e($bg) ?></option>
-        <?php endforeach; ?>
-      </select>
-    </div>
-    <div>
-      <label for="sCity">City</label>
-      <input id="sCity" name="city" maxlength="60" placeholder="e.g. Tiruchirappalli" data-rules="required|min:2|max:60" aria-describedby="err-sCity">
-      <p class="field-error" id="err-sCity" hidden></p>
-    </div>
-    <button class="btn btn-primary" type="submit">Search</button>
-  </form>
-  <div class="alert" id="searchMsg" hidden></div>
-  <ul class="list" id="donorResults" aria-live="polite"></ul>
-</section>
 <?php require __DIR__ . '/includes/footer.php';
