@@ -7,6 +7,8 @@ function ensure_schema(): void
 {
     try {
         db()->query('SELECT firebase_uid FROM users LIMIT 0');
+        db()->query('SELECT lat, lng FROM donors LIMIT 0');
+        db()->query('SELECT lat, lng FROM blood_requests LIMIT 0');
         foreach (['donors', 'items', 'blood_requests', 'messages', 'rate_limits', 'admin_audit'] as $table) {
             db()->query("SELECT 1 FROM $table LIMIT 0");
         }
