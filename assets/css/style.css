@@ -298,3 +298,6 @@ button.span-2 { margin-top: 1.2rem; }
   .footer-grid { grid-template-columns: 1fr; gap: 1.4rem; }
   .dash-head { padding: 1.4rem; }
 }
+
+.donor .distance { display: block; color: var(--teal); font-size: .9rem; }
+#nearMe { margin-bottom: .4rem; }
