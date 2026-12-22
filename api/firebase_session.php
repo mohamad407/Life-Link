@@ -1,6 +1,19 @@
 <?php
 // Exchanges a verified Firebase ID token for the normal PHP session.
 require __DIR__ . '/_bootstrap.php';
+
+// Say what is wrong (without private details) and print the full error to the Render logs
+set_exception_handler(static function (Throwable $ex): void {
+    log_error($ex);
+    file_put_contents('php://stderr', 'firebase_session: ' . get_class($ex) . ': ' . $ex->getMessage() . PHP_EOL);
+    $missing = $ex instanceof PDOException && in_array((string) $ex->getCode(), ['42S02', '42S22'], true);
+    json_out(['error' => match (true) {
+        $missing => 'The database is not updated yet. Run database/update.sql on it.',
+        $ex instanceof PDOException => 'The server could not use the database. Check the Render logs.',
+        str_contains($ex->getMessage(), 'certificates') => 'The server could not reach Google. Please try again.',
+        default => 'Sign-in failed on the server. Check the Render logs.',
+    }], 500);
+});
 api_require_method('POST');
 api_require_csrf();
 
