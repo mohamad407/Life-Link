@@ -8,5 +8,12 @@
 <script src="assets/js/app.js"></script>
 <script src="assets/js/effects.js"></script>
 <script src="assets/js/auth.js"></script>
+<?php if (basename($_SERVER['SCRIPT_NAME'] ?? '') === 'messages.php'): ?>
+<script src="assets/js/chat.js"></script>
+<?php endif; ?>
+<?php if (!empty($useFirebase)): ?>
+<?= firebase_config_tag() ?>
+<script type="module" src="assets/js/firebase-auth.js"></script>
+<?php endif; ?>
 </body>
 </html>
