@@ -37,7 +37,7 @@ header("Content-Security-Policy: default-src 'self'; "
     . "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
     . "connect-src 'self' https://www.gstatic.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; "
     . "frame-src $frameSrc; "
-    . "img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+    . "img-src 'self' data: https://www.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 
 // Unexpected errors: log details, show a generic message (never stack traces)
 set_exception_handler(static function (Throwable $ex): void {
