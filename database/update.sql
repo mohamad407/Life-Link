@@ -2,7 +2,8 @@
 USE lifelink;
 
 ALTER TABLE users
-  ADD COLUMN firebase_uid VARCHAR(128) NULL,
+  ADD COLUMN firebase_uid VARCHAR(128) NULL;
+ALTER TABLE users
   ADD UNIQUE KEY uq_users_firebase (firebase_uid);
 
 CREATE TABLE IF NOT EXISTS messages (
