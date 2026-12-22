@@ -19,7 +19,7 @@ api_require_csrf();
 require_once __DIR__ . '/../includes/migrate.php';
 ensure_schema();
 
-if (!rate_limit_allowed('fbauth:' . client_ip(), 30, 900)) {
+if (!rate_limit_allowed('fbauth:' . client_ip(), 300, 900)) {
     json_out(['error' => 'Too many attempts. Please wait 15 minutes.'], 429);
 }
 
