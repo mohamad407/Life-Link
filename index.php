@@ -19,101 +19,51 @@ require __DIR__ . '/includes/header.php';
 ?>
 
 <section class="hero">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <span class="eyebrow">Built for campus communities</span>
-      <h1>Find blood fast. Get your belongings back.</h1>
-      <p>LifeLink Campus connects students who need blood with registered donors, and gives the campus a shared Lost &amp; Found board.</p>
-      <div class="actions">
-        <?php if ($currentUser): ?>
-          <a href="dashboard.php" class="btn btn-primary btn-lg">Go to dashboard</a>
-          <a href="requests.php" class="btn btn-outline btn-lg">View blood requests</a>
-        <?php else: ?>
-          <a href="register.php" class="btn btn-primary btn-lg">Create an account</a>
-          <a href="login.php" class="btn btn-outline btn-lg">Log in</a>
-        <?php endif; ?>
-      </div>
-      <div class="trust">
-        <span>Free for students</span>
-        <span>Contact shared only with consent</span>
-        <span>Photos for every item</span>
-      </div>
+  <div class="hero-copy">
+    <h1>When blood is needed, find a donor on campus.</h1>
+    <p>See who is available, send them a message, and arrange the donation at the hospital.</p>
+    <div class="actions">
+      <?php if ($currentUser): ?>
+        <a href="donors.php" class="btn btn-light btn-lg">Find a donor</a>
+        <a href="requests.php" class="btn btn-line btn-lg">Post a request</a>
+      <?php else: ?>
+        <a href="register.php" class="btn btn-light btn-lg">Become a donor</a>
+        <a href="login.php" class="btn btn-line btn-lg">Log in</a>
+      <?php endif; ?>
     </div>
+  </div>
+  <svg class="ecg" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 45H180l18-12 16 12h22l14-38 20 66 16-28h40l20-18 24 18H600"/></svg>
+  <dl class="hero-stats">
+    <div><dt>Open blood requests</dt><dd data-count="<?= (int) $counts['requests'] ?>"><?= (int) $counts['requests'] ?></dd></div>
+    <div><dt>Donors available</dt><dd data-count="<?= (int) $counts['donors'] ?>"><?= (int) $counts['donors'] ?></dd></div>
+    <div><dt>Unclaimed items</dt><dd data-count="<?= (int) $counts['items'] ?>"><?= (int) $counts['items'] ?></dd></div>
+  </dl>
+</section>
 
-    <aside class="stat-panel" aria-label="Live campus activity">
-      <h2>Right now on campus</h2>
-      <div class="stat-list">
-        <div class="stat-row">
-          <span>Open blood requests</span>
-          <strong><?= (int) $counts['requests'] ?></strong>
-        </div>
-        <div class="stat-row">
-          <span>Donors available to help</span>
-          <strong><?= (int) $counts['donors'] ?></strong>
-        </div>
-        <div class="stat-row">
-          <span>Items still unclaimed</span>
-          <strong><?= (int) $counts['items'] ?></strong>
-        </div>
-      </div>
-    </aside>
+<section class="section">
+  <h2>Which blood group do you need?</h2>
+  <div class="groups">
+    <?php foreach (BLOOD_GROUPS as $bg): ?>
+      <a class="group" href="<?= $currentUser ? 'donors.php?blood_group=' . urlencode($bg) : 'login.php' ?>"><?= e($bg) ?></a>
+    <?php endforeach; ?>
   </div>
 </section>
 
-<div class="section-head">
-  <h2>What you can do</h2>
-  <p>Three tools, one account.</p>
-</div>
-<section class="grid-3">
-  <article class="card">
-    <span class="card-step">01</span>
-    <h3>Request blood</h3>
-    <p class="muted">Post the blood group, hospital, and city. Matching donors see it and can accept.</p>
-  </article>
-  <article class="card">
-    <span class="card-step">02</span>
-    <h3>Register as a donor</h3>
-    <p class="muted">Set your blood group and city, and switch your availability on or off whenever you like.</p>
-  </article>
-  <article class="card">
-    <span class="card-step">03</span>
-    <h3>Lost &amp; Found</h3>
-    <p class="muted">Post an item with a photo, search the board by category or place, and mark it returned.</p>
-  </article>
-</section>
-
-<div class="section-head">
-  <h2>How it works</h2>
-  <p>Three steps from sign-up to help.</p>
-</div>
-<section class="grid-3">
-  <article class="card">
-    <span class="card-step">1</span>
-    <h3>Create an account</h3>
-    <p class="muted">Register with your email. Your details stay on the campus system.</p>
-  </article>
-  <article class="card">
-    <span class="card-step">2</span>
-    <h3>Post or respond</h3>
-    <p class="muted">Ask for blood or offer to donate, or report a lost or found item.</p>
-  </article>
-  <article class="card">
-    <span class="card-step">3</span>
-    <h3>Close the loop</h3>
-    <p class="muted">Mark requests and items as complete so everyone sees the current status.</p>
-  </article>
+<section class="section">
+  <h2>How a donation happens</h2>
+  <ol class="steps">
+    <li><h3>Ask</h3><p>Post the blood group, hospital and city, or search the donor list.</p></li>
+    <li><h3>Connect</h3><p>Message an available donor here. Phone numbers stay private until a donor accepts your request.</p></li>
+    <li><h3>Donate</h3><p>Meet at the hospital, where staff confirm the donor is fit to give blood.</p></li>
+  </ol>
 </section>
 
 <section class="cta-band">
   <div>
-    <h2>Ready to help someone today?</h2>
-    <p>Create a free account in under a minute.</p>
+    <h2>Lost something on campus?</h2>
+    <p>Post it with a photo, or check what others have found.</p>
   </div>
-  <?php if ($currentUser): ?>
-    <a href="dashboard.php" class="btn btn-primary btn-lg">Open dashboard</a>
-  <?php else: ?>
-    <a href="register.php" class="btn btn-primary btn-lg">Create an account</a>
-  <?php endif; ?>
+  <a href="<?= $currentUser ? 'items.php' : 'register.php' ?>" class="btn btn-primary btn-lg">Open Lost &amp; Found</a>
 </section>
 
 <?php require __DIR__ . '/includes/footer.php';
