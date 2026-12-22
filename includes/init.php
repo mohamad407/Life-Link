@@ -8,6 +8,7 @@ require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/helpers.php';
 require_once __DIR__ . '/upload.php';
 require_once __DIR__ . '/security.php';
+require_once __DIR__ . '/firebase.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     ini_set('session.use_strict_mode', '1');
@@ -28,7 +29,14 @@ header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
 header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-header("Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; "
+// Firebase sign-in and Google Fonts are the only outside sources allowed
+$authDomain = firebase_config()['authDomain'];
+$frameSrc = preg_match('/^[a-z0-9.-]+$/i', $authDomain) ? 'https://' . $authDomain : "'none'";
+header("Content-Security-Policy: default-src 'self'; "
+    . "script-src 'self' https://www.gstatic.com https://apis.google.com; "
+    . "style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; "
+    . "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; "
+    . "frame-src $frameSrc; "
     . "img-src 'self' data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
 
 // Unexpected errors: log details, show a generic message (never stack traces)
