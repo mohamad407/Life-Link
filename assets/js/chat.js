@@ -30,6 +30,8 @@
         if (t.unread && t.id !== active) { $a.append($('<span class="count">').text(t.unread)); }
         $list.append($('<li>').append($a));
       });
+    }).fail(function (xhr) {
+      $('#noThreads').prop('hidden', false).text(errorText(xhr));
     });
   }
 
