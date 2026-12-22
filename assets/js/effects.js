@@ -2,6 +2,25 @@
  * button ripple and count-up. All of it is skipped when the user prefers reduced motion. */
 (function () {
   'use strict';
+  // Page loader: shown while the next page is on its way
+  var loader = document.getElementById('loader'), failsafe;
+  function loading(on) {
+    if (!loader) { return; }
+    loader.classList.toggle('active', on);
+    clearTimeout(failsafe);
+    if (on) { failsafe = setTimeout(function () { loading(false); }, 10000); }
+  }
+  addEventListener('pageshow', function () { loading(false); }); // also after the Back button
+  addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || a.target || a.hasAttribute('download')) { return; }
+    var url = new URL(a.href, location.href);
+    var samePage = url.pathname === location.pathname && url.search === location.search && url.hash;
+    if ((url.protocol === 'http:' || url.protocol === 'https:') && url.origin === location.origin && !samePage) { loading(true); }
+  });
+  // on window, so it runs after handlers that cancel the submit
+  addEventListener('submit', function (e) { if (!e.defaultPrevented) { loading(true); } });
+
   var header = document.querySelector('.site-header');
   addEventListener('scroll', function () { header.classList.toggle('scrolled', scrollY > 8); }, { passive: true });
 
